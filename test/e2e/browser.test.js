@@ -178,7 +178,15 @@ test('Nichts ragt seitlich hinaus (360 px), keine Skriptfehler', { timeout: 6000
   for (const r of ['budgets', 'verlauf', 'einstellungen']) {
     await page.goto(srv.base + '/#' + r);
     await page.waitForTimeout(150);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), r);
+    // auch mit deutlich breiterer Schrift (je nach Handy und eingestellter Schriftgrösse)
+    for (const wide of ['0', '.09em']) {
+      const out = await page.evaluate((w) => {
+        document.body.style.letterSpacing = w;
+        return document.documentElement.scrollWidth <= innerWidth ? [] : [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.className || e.tagName).slice(0, 8);
+      }, wide);
+      assert.deepEqual(out, [], `${r} (${wide})`);
+    }
+    await page.evaluate(() => { document.body.style.letterSpacing = ''; });
   }
   await page.goto(srv.base + '/#budgets');
   await page.click('#add');
