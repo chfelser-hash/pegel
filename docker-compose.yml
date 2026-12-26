@@ -1,0 +1,21 @@
+services:
+  pegel:
+    build: .
+    image: pegel:latest
+    container_name: pegel
+    restart: unless-stopped
+    ports:
+      # 8088, damit Pegel neben Kässeli (8080), Reisli (8081), Bracket (8082), Flux (8084), Reel (8086) und Lvl (8087) auf derselben NAS laufen kann
+      - "8088:8088"
+    volumes:
+      # Daten bleiben ausserhalb des Containers (auf der Synology z.B. /volume1/docker/pegel/data)
+      - ./data:/data
+      # Programmcode direkt aus diesem Git-Ordner: «Einstellungen → Über Pegel → Nach Updates suchen» holt neue Versionen
+      # ohne Neubau des Containers. Wer das nicht will: diese Zeile entfernen und UPDATE_ENABLED=false setzen.
+      - ./:/app
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=Europe/Zurich
+      # Nach «Aktualisieren» neu starten (Docker startet den Container automatisch wieder)
+      - RESTART_ON_UPDATE=true

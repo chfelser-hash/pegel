@@ -1,0 +1,11 @@
+# Konten, Budgets und Ausgaben – niemals ins Repo!
+data/*
+!data/.gitkeep
+
+# Allgemein
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+test-results/
