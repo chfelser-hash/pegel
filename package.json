@@ -1,6 +1,6 @@
 {
   "name": "pegel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Pegel – Monatsbudgets mit Füllstand: Ausgaben in Sekunden erfassen, sehen was übrig ist. PWA auf der eigenen Synology NAS",
   "private": true,
   "type": "module",

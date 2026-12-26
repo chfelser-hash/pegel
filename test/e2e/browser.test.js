@@ -52,6 +52,25 @@ test('Einrichten und erstes Budget aus einem Vorschlag', { timeout: 60000 }, asy
   assert.equal(await page.locator('.hero-amount').textContent(), '600.–');
 });
 
+test('Auch weitere Budgets haben Vorschläge, ohne die schon vorhandenen', { timeout: 60000 }, async () => {
+  await page.click('main >> text=+ Budget');
+  const ideas = (await page.locator('dialog .picks .chip').allTextContents()).join(' ');
+  assert.ok(ideas.includes('Geschenke') && !ideas.includes('Kosmetik') && !ideas.includes('Kleider'), ideas);
+  await page.click('dialog .picks .chip:has-text("Geschenke")');
+  assert.equal(await page.inputValue('dialog input[aria-label=Name]'), 'Geschenke');
+  assert.equal(await page.locator('dialog .icon-picks button.on').textContent(), '🎁');
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Höchstens pro Monat');
+  await page.fill('dialog input[inputmode=decimal]', '50');
+  await shot('10-weiteres-budget');
+  await page.click('dialog button:has-text("Speichern")');
+  await card('Geschenke').waitFor();
+  // wieder weg, damit die folgenden Beträge stimmen
+  await card('Geschenke').locator('.budget-main').click();
+  await page.click('main button:has-text("Ändern")');
+  await page.click('dialog button:has-text("Löschen …")');
+  await page.waitForFunction(() => document.querySelector('.hero-amount')?.textContent === '600.–');
+});
+
 test('Ausgabe vom Budget aus: drei Handgriffe, Stand passt sich an, Rückgängig', { timeout: 60000 }, async () => {
   await card('Kosmetik').locator('.quick').click();
   assert.equal(await page.locator('.save').isDisabled(), true);

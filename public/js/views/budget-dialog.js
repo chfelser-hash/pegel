@@ -3,7 +3,9 @@ import { h, modal, fill, toast } from '../ui.js';
 import { act, api, refresh, view, today } from '../app.js';
 import { parseAmount, limitFor, monthOf } from '../pegel.js';
 
-export const SUGGESTIONS = [['💄', 'Kosmetik'], ['👕', 'Kleider'], ['🛒', 'Lebensmittel'], ['🍽️', 'Auswärts essen'], ['🎬', 'Freizeit'], ['🎁', 'Geschenke'], ['🚆', 'Unterwegs']];
+export const SUGGESTIONS = [['💄', 'Kosmetik'], ['👕', 'Kleider'], ['🛒', 'Lebensmittel'], ['🍽️', 'Auswärts essen'], ['🎬', 'Freizeit'], ['🎁', 'Geschenke'], ['🚆', 'Unterwegs'], ['✂️', 'Coiffeur'], ['⚽', 'Sport'], ['🏠', 'Haushalt'], ['🐈', 'Haustiere']];
+/** Vorschläge, für die es noch kein laufendes Budget gibt */
+const openSuggestions = () => { const have = new Set(view().budgets.filter((b) => !b.archived).map((b) => b.name.toLowerCase())); return SUGGESTIONS.filter(([, n]) => !have.has(n.toLowerCase())); };
 const ICONS = ['💄', '👕', '👟', '🛒', '🍽️', '☕', '🎬', '🎮', '📚', '🎁', '🚆', '🚗', '🏠', '🛋️', '🌱', '🐈', '⚽', '💊', '✂️', '📱', '🧸', '✈️', '🍷', '💰'];
 
 export async function budgetDialog(budget = null, preset = {}) {
@@ -15,9 +17,16 @@ export async function budgetDialog(budget = null, preset = {}) {
   const icons = h('div', { class: 'icon-picks', role: 'group', 'aria-label': 'Symbol' });
   const draw = () => fill(icons, [...new Set([icon, ...ICONS])].filter(Boolean).map((i) => h('button', { type: 'button', class: i === icon ? 'on' : '', 'aria-pressed': String(i === icon), onclick: () => { icon = i; draw(); } }, i)));
   draw();
+  // Beim Anlegen: Vorschläge zum Antippen füllen Name und Symbol aus, danach fehlt nur noch der Betrag
+  const ideas = budget || preset.name ? [] : openSuggestions();
+  const picks = h('div', { class: 'picks', role: 'group', 'aria-label': 'Vorschläge' });
+  const drawPicks = () => fill(picks, ideas.map(([i, n]) => h('button', { type: 'button', class: 'chip' + (n === name.value ? ' on' : ''), 'aria-pressed': String(n === name.value), onclick: () => { icon = i; name.value = n; draw(); drawPicks(); amount.focus(); } }, `${i} ${n}`)));
+  name.addEventListener('input', drawPicks);
+  drawPicks();
   const showError = (t) => { err.textContent = t; err.hidden = false; return false; };
-  const done = modal(budget ? 'Budget ändern' : 'Neues Budget', h('div', null,
-    h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Name'), name),
+  const done = modal(budget ? 'Budget ändern' : 'Neues Budget', h('div', ideas.length ? { 'data-noautofocus': '' } : null,
+    ideas.length ? h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Vorschläge'), picks) : null,
+    h('label', { class: 'field' }, h('span', { class: 'field-label' }, ideas.length ? 'Oder eigener Name' : 'Name'), name),
     h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Höchstens pro Monat (CHF)'), amount,
       budget ? h('span', { class: 'hint' }, 'Gilt ab diesem Monat. Frühere Monate bleiben, wie sie waren.') : null),
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Symbol'), icons), err), [
